@@ -7,12 +7,13 @@ import os
 from datetime import date
 
 from dotenv import load_dotenv
-from flask import Flask, flash, redirect, render_template, url_for
+from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
+from flask_wtf.csrf import CSRFProtect
 
 import db as repo          # Repository（db.py）。models の db と名前がぶつからないように repo と呼ぶ
 import services            # Service（services.py）
-from forms import PatientForm
+from forms import HandoverForm, PatientForm
 from models import db
 from seed import seed_data
 
@@ -42,6 +43,11 @@ db.init_app(app)
 # マイグレーション（テーブルの作成・変更の記録）を使えるようにする（Javaの Flyway にあたる）
 migrate = Migrate(app, db)
 
+# すべての POST に安全チェック（CSRF対策）をかける
+# 削除ボタンのような「フォームクラスを使わない POST」も守れるようになる
+# Javaの Spring Security の CSRF 対策にあたる
+csrf = CSRFProtect(app)
+
 
 # ターミナルで「python -m flask --app app seed」と打つと、初期データを入れる
 @app.cli.command("seed")
@@ -52,17 +58,15 @@ def seed_command():
 # ===== 今日の申し送り一覧 =====
 @app.route("/")
 def index():
-    # 確認用に、データベースに入っている件数を数える（段階5で消す）
-    counts = {
-        "patients": repo.count_patients(),
-        "tags": repo.count_tags(),
-        "handovers": repo.count_handovers(),
-    }
-    return render_template("index.html", counts=counts)
+    handovers = services.get_today_handovers()
+    return render_template(
+        "index.html",
+        handovers=handovers,
+        today_text=services.format_date_jp(date.today()),
+    )
 
 
 # ===== 患者一覧 =====
-# Javaの @GetMapping("/patients") にあたる
 @app.route("/patients")
 def patients():
     cards = services.get_patient_cards()
@@ -75,7 +79,6 @@ def patients():
 
 # ===== 患者さんの登録 =====
 # GET：空のフォームを表示する／POST：入力された内容を保存する
-# Javaの @GetMapping と @PostMapping を1つにまとめた形
 @app.route("/patients/new", methods=["GET", "POST"])
 def patient_new():
     form = PatientForm()
@@ -84,20 +87,16 @@ def patient_new():
     # Javaの if (!result.hasErrors()) { ... } にあたる
     if form.validate_on_submit():
         services.create_patient(form)
-        flash("患者さんを登録しました")   # 次の画面に1回だけ出すメッセージ
-        return redirect(url_for("patients"))  # 一覧にもどる（Javaの "redirect:/patients"）
+        flash("患者さんを登録しました")
+        return redirect(url_for("patients"))
 
-    # 最初の表示、または入力チェックでエラーがあったときは、フォームを表示する
     return render_template("patient_form.html", form=form, title="患者さんを登録")
 
 
 # ===== 患者さんの編集 =====
-# <int:patient_id>：URL の数字を patient_id として受け取る（Javaの @PathVariable にあたる）
 @app.route("/patients/<int:patient_id>/edit", methods=["GET", "POST"])
 def patient_edit(patient_id):
     patient = repo.find_patient(patient_id)
-
-    # obj=patient：今の情報をフォームに最初から入れておく
     form = PatientForm(obj=patient)
 
     if form.validate_on_submit():
@@ -106,6 +105,55 @@ def patient_edit(patient_id):
         return redirect(url_for("patients"))
 
     return render_template("patient_form.html", form=form, title="患者さんの情報を編集")
+
+
+# ===== 申し送りを書く =====
+@app.route("/handovers/new", methods=["GET", "POST"])
+def handover_new():
+    form = HandoverForm()
+    # 患者さんと項目の選択肢を入れる（入力チェックより前に入れておく必要がある）
+    services.set_handover_choices(form)
+
+    if form.validate_on_submit():
+        services.create_handover(form)
+        flash("申し送りを保存しました")
+        return redirect(url_for("index"))
+
+    # URL に ?patient_id=3 のように付いていたら、その患者さんを最初から選んでおく
+    if request.method == "GET":
+        form.patient_id.data = request.args.get("patient_id", default=0, type=int)
+
+    return render_template("handover_form.html", form=form, title="申し送りを書く", handover=None)
+
+
+# ===== 申し送りの編集 =====
+@app.route("/handovers/<int:handover_id>/edit", methods=["GET", "POST"])
+def handover_edit(handover_id):
+    handover = repo.find_handover(handover_id)
+    form = HandoverForm(obj=handover)
+    services.set_handover_choices(form)
+
+    if form.validate_on_submit():
+        services.update_handover(handover, form)
+        flash("申し送りを保存しました")
+        return redirect(url_for("index"))
+
+    # 最初に開いたときは、今付いている項目にチェックを入れておく
+    if request.method == "GET":
+        form.tag_ids.data = [tag.id for tag in handover.tags]
+
+    return render_template("handover_form.html", form=form, title="申し送りを編集", handover=handover)
+
+
+# ===== 申し送りの削除 =====
+# 削除は POST だけ受けつける（URL を開いただけで消えないように）
+# Javaの @PostMapping("/handovers/{id}/delete") にあたる
+@app.route("/handovers/<int:handover_id>/delete", methods=["POST"])
+def handover_delete(handover_id):
+    handover = repo.find_handover(handover_id)
+    services.delete_handover(handover)
+    flash("申し送りを削除しました")
+    return redirect(url_for("index"))
 
 
 # このファイルを直接実行したときだけ、開発用サーバーを起動する

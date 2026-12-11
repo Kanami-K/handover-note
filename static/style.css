@@ -418,3 +418,251 @@ a {
     grid-template-columns: 1fr;  /* 1列にする */
   }
 }
+
+/* =============================================
+   段階4で追加：申し送りカードと入力フォーム
+   ============================================= */
+
+/* ----- 今日の申し送りのカード ----- */
+.handover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.handover-card {
+  background: var(--surface);
+  border: 2px solid #EFE9DC;
+  border-radius: 20px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 重要度ごとのカードの色 */
+.handover-card.priority-1 {
+  background: var(--red-bg);
+  border-color: var(--red-border);
+}
+
+.handover-card.priority-2 {
+  border-color: var(--orange-border);
+}
+
+.handover-card.priority-3 {
+  border-color: var(--sky-border);
+}
+
+.handover-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+/* カードの左に置くラベル（患者一覧のラベルは右寄せなので、ここだけ左にする） */
+.badge-left {
+  margin-left: 0;
+  font-size: 14px;
+  padding: 4px 14px;
+}
+
+.handover-patient {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--title);
+}
+
+.handover-patient-sub {
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.handover-writer {
+  margin-left: auto;       /* 右に寄せる */
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: #4A5763;
+}
+
+.handover-content {
+  margin: 0;
+  white-space: pre-wrap;   /* 入力した改行をそのまま表示する */
+}
+
+/* 日勤への依頼の枠 */
+.request-box {
+  background: #FFF6E0;
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+
+.request-box.is-done {
+  background: #EEF6EC;
+  color: var(--text-muted);
+}
+
+.request-label {
+  margin-right: 10px;
+  font-weight: 700;
+  color: var(--request-text);
+}
+
+.request-box.is-done .request-label {
+  color: var(--green-text);
+}
+
+.handover-actions {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ----- 入力フォームのまとまり ----- */
+.form-section {
+  margin: 24px 0 0;
+  padding: 0;
+  border: 0;               /* fieldset の線を消す */
+}
+
+.form-section legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.legend-note {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+textarea.input {
+  resize: vertical;        /* 縦だけ大きさを変えられる */
+}
+
+/* 依頼の欄は黄色い枠で目立たせる */
+.request-field {
+  background: #FFF6E0;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.writer-field {
+  max-width: 280px;
+}
+
+/* ----- 選ぶボタン（重要度・項目） ----- */
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;        /* 押しやすい高さ */
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid #D9D2C2;
+  background: #FFFDF8;
+  cursor: pointer;
+}
+
+.choice input {
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+/* :has(input:checked)：中のチェックが入っているボタンだけ色を変える */
+.choice:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--blue-light);
+  color: var(--blue-dark);
+  font-weight: 700;
+}
+
+.tag-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 重要度は大きなボタンを3つ横に並べる */
+.priority-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.priority-choices .choice {
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 14px;
+  border-width: 2px;
+  font-weight: 700;
+}
+
+.choice-priority-1 {
+  border-color: var(--red-border);
+  color: var(--red-text);
+}
+
+.choice-priority-1:has(input:checked) {
+  background: var(--red);
+  border-color: var(--red);
+  color: #FFFFFF;
+}
+
+.choice-priority-2 {
+  border-color: var(--orange-border);
+  color: var(--orange-text);
+}
+
+.choice-priority-2:has(input:checked) {
+  background: var(--orange-bg);
+  border-color: #D99A2B;
+  color: var(--orange-text);
+}
+
+.choice-priority-3 {
+  border-color: var(--sky-border);
+  color: #245A82;
+}
+
+.choice-priority-3:has(input:checked) {
+  background: var(--blue-light);
+  border-color: var(--blue);
+  color: #245A82;
+}
+
+/* ----- 削除ボタン ----- */
+.delete-form {
+  max-width: 760px;
+  margin-top: 16px;
+  text-align: right;
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--red-text);
+  border: 1.5px solid var(--red-border);
+}
+
+.btn-danger:hover {
+  background: var(--red-bg);
+}

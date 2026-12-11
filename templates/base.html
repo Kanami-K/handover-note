@@ -31,8 +31,7 @@
            class="nav-link {% if request.endpoint and request.endpoint.startswith('patient') %}is-active{% endif %}">患者一覧</a>
       </nav>
 
-      {# 申し送り入力は段階4で作るので、今はリンク先なし #}
-      <a href="#" class="btn btn-primary">＋ 申し送りを書く</a>
+      <a href="{{ url_for('handover_new') }}" class="btn btn-primary">＋ 申し送りを書く</a>
     </div>
   </header>
 

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}｜申し送りノート{% endblock %}
+
+{% block content %}
+  <a href="{{ url_for('index') }}" class="back-link">← 今日の申し送りにもどる</a>
+  <h1 class="page-title">{{ title }}</h1>
+
+  {# novalidate：ブラウザのチェックを止めて、Flask 側の入力チェックを確かめられるようにする #}
+  <form method="post" class="form-card" novalidate>
+    {# 安全のための見えない鍵（CSRF対策） #}
+    {{ form.hidden_tag() }}
+
+    {# ----- 患者さん・日付 ----- #}
+    <div class="form-grid">
+      {% for field in [form.patient_id, form.date] %}
+        <div class="form-field">
+          {{ field.label }}
+          {{ field(class="input") }}
+          {% for error in field.errors %}
+            <p class="error">{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+
+    {# ----- 重要度：大きなボタンから1つ選ぶ ----- #}
+    <fieldset class="form-section">
+      <legend>重要度</legend>
+      <div class="priority-choices">
+        {# form.priority を for で回すと、選択肢が1つずつ取り出せる #}
+        {% for option in form.priority %}
+          <label class="choice choice-priority-{{ option.data }}">
+            {{ option() }}{{ option.label.text }}
+          </label>
+        {% endfor %}
+      </div>
+      {% for error in form.priority.errors %}
+        <p class="error">{{ error }}</p>
+      {% endfor %}
+    </fieldset>
+
+    {# ----- 項目：いくつでも選べる ----- #}
+    <fieldset class="form-section">
+      <legend>項目<span class="legend-note">当てはまるものをすべて選ぶ</span></legend>
+      <div class="tag-choices">
+        {% for option in form.tag_ids %}
+          <label class="choice">
+            {{ option() }}{{ option.label.text }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    {# ----- 内容 ----- #}
+    <div class="form-field form-section">
+      {{ form.content.label }}
+      {{ form.content(class="input", rows=4) }}
+      {% for error in form.content.errors %}
+        <p class="error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    {# ----- 日勤への依頼（黄色い枠で目立たせる） ----- #}
+    <div class="form-field form-section request-field">
+      <label for="{{ form.request_text.id }}">日勤への依頼<span class="legend-note">あるときだけ書く</span></label>
+      {{ form.request_text(class="input") }}
+      {% for error in form.request_text.errors %}
+        <p class="error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    {# ----- 書いた人 ----- #}
+    <div class="form-field form-section writer-field">
+      {{ form.written_by.label }}
+      {{ form.written_by(class="input") }}
+      {% for error in form.written_by.errors %}
+        <p class="error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    <p class="form-note">※ 本物の患者さんの情報は入力しないでください（架空の内容で入力します）</p>
+
+    <div class="form-actions">
+      <a href="{{ url_for('index') }}" class="btn btn-ghost">キャンセル</a>
+      {{ form.submit(class="btn btn-primary") }}
+    </div>
+  </form>
+
+  {# ----- 編集のときだけ、削除ボタンを出す ----- #}
+  {# 削除は保存とは別のフォームにする（間違えて押さないように、下に離して置く） #}
+  {% if handover %}
+    <form method="post" action="{{ url_for('handover_delete', handover_id=handover.id) }}" class="delete-form">
+      {# CSRFProtect のための見えない鍵 #}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger">この申し送りを削除する</button>
+    </form>
+  {% endif %}
+{% endblock %}

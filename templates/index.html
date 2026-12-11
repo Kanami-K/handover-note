@@ -1,14 +1,57 @@
-{# base.html の枠を使う #}
 {% extends "base.html" %}
 
 {% block title %}今日の申し送り｜申し送りノート{% endblock %}
 
 {% block content %}
-  <p class="page-sub">夜勤 → 日勤</p>
-  <h1 class="page-title">今日の申し送り</h1>
-
-  {# 確認用：データベースに入っている件数（段階5で消す） #}
-  <div class="empty">
-    <p>確認用：患者さん {{ counts.patients }}人／項目 {{ counts.tags }}個／申し送り {{ counts.handovers }}件</p>
+  <div class="page-head">
+    <div>
+      <p class="page-sub">{{ today_text }}　夜勤 → 日勤</p>
+      <h1 class="page-title">今日の申し送り</h1>
+    </div>
+    <p class="page-sub">重要度の高い順に並んでいます</p>
   </div>
+
+  {% if handovers %}
+    <div class="handover-list">
+      {% for handover in handovers %}
+        {# 重要度に合わせてカードの色を変える（priority-1 が緊急） #}
+        <article class="handover-card priority-{{ handover.priority }}">
+          <div class="handover-head">
+            <span class="badge badge-left badge-{{ handover.priority }}">{{ handover.priority_label }}</span>
+            <h2 class="handover-patient">
+              {{ handover.patient.room_number }}号室　{{ handover.patient.name }}さん
+              <span class="handover-patient-sub">（{{ handover.patient.age }}歳・{{ handover.patient.diagnosis }}）</span>
+            </h2>
+            <span class="handover-writer">書いた人：{{ handover.written_by }}</span>
+          </div>
+
+          {% if handover.tags %}
+            <div class="tag-list">
+              {% for tag in handover.tags %}
+                <span class="tag">{{ tag.name }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <p class="handover-content">{{ handover.content }}</p>
+
+          {# 依頼があるときだけ、黄色い枠で目立たせる（対応済みなら緑） #}
+          {% if handover.request_text %}
+            <div class="request-box {% if handover.request_done %}is-done{% endif %}">
+              <span class="request-label">{% if handover.request_done %}対応済み{% else %}日勤への依頼{% endif %}</span>
+              {{ handover.request_text }}
+            </div>
+          {% endif %}
+
+          <div class="handover-actions">
+            <a href="{{ url_for('handover_edit', handover_id=handover.id) }}">編集する</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p>今日の申し送りはまだありません。</p>
+    </div>
+  {% endif %}
 {% endblock %}

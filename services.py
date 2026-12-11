@@ -6,7 +6,7 @@
 from datetime import date
 
 import db as repo
-from models import PRIORITY_LABELS, Patient
+from models import PRIORITY_LABELS, Handover, Patient
 
 # 曜日の漢字（月曜日が0番）
 WEEKDAYS = "月火水木金土日"
@@ -18,6 +18,9 @@ def format_date_jp(target_date):
     return f"{target_date.year}年{target_date.month}月{target_date.day}日（{weekday}）"
 
 
+# =============================================
+# 患者さん
+# =============================================
 def get_patient_cards():
     """患者一覧のカードに出す情報を、全員分まとめて返す"""
     patients = repo.find_all_patients()
@@ -77,3 +80,57 @@ def update_patient(patient, form):
     """患者さんの情報を書きかえる"""
     _copy_form_to_patient(form, patient)
     repo.save(patient)
+
+
+# =============================================
+# 申し送り
+# =============================================
+def get_today_handovers():
+    """今日の申し送りを、重要度の高い順に返す"""
+    return repo.find_handovers_by_date_sorted(date.today())
+
+
+def set_handover_choices(form):
+    """申し送りフォームの「患者さん」と「項目」の選択肢を、データベースから作って入れる"""
+    patients = repo.find_all_patients()
+    form.patient_id.choices = [(0, "選んでください")] + [
+        (p.id, f"{p.room_number}号室　{p.name}さん") for p in patients
+    ]
+    form.tag_ids.choices = [(t.id, t.name) for t in repo.find_all_tags()]
+
+
+def _copy_form_to_handover(form, handover):
+    """フォームに入力された値を、申し送りに書き写す"""
+    handover.patient_id = form.patient_id.data
+    handover.date = form.date.data
+    handover.priority = form.priority.data
+    handover.content = form.content.data
+    handover.written_by = form.written_by.data
+
+    # 依頼は空白だけなら「なし（None）」にする
+    request_text = (form.request_text.data or "").strip()
+    handover.request_text = request_text or None
+    # 依頼を消したときは、「対応済み」も元にもどす
+    if handover.request_text is None:
+        handover.request_done = False
+
+    # チェックされた項目を付ける（中間テーブルに自動で記録される）
+    handover.tags = repo.find_tags_by_ids(form.tag_ids.data)
+
+
+def create_handover(form):
+    """新しい申し送りを保存する"""
+    handover = Handover(request_done=False)
+    _copy_form_to_handover(form, handover)
+    repo.save(handover)
+
+
+def update_handover(handover, form):
+    """申し送りを書きかえる"""
+    _copy_form_to_handover(form, handover)
+    repo.save(handover)
+
+
+def delete_handover(handover):
+    """申し送りを削除する"""
+    repo.delete(handover)
