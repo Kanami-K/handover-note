@@ -90,7 +90,8 @@
   {# ----- 編集のときだけ、削除ボタンを出す ----- #}
   {# 削除は保存とは別のフォームにする（間違えて押さないように、下に離して置く） #}
   {% if handover %}
-    <form method="post" action="{{ url_for('handover_delete', handover_id=handover.id) }}" class="delete-form">
+        <form method="post" action="{{ url_for('handover_delete', handover_id=handover.id) }}" class="delete-form"
+          data-confirm="この申し送りを削除しますか？削除すると元にもどせません。">
       {# CSRFProtect のための見えない鍵 #}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-danger">この申し送りを削除する</button>

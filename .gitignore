@@ -23,3 +23,6 @@ instance/
 # Windows が勝手に作るファイル
 desktop.ini
 Thumbs.db
+
+# pytest が自動で作るフォルダ（テストの記録。毎回作り直されるので入れない）
+.pytest_cache/

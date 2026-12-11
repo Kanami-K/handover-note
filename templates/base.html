@@ -10,6 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   {# static/style.css を読み込む #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# static/app.js を読み込む（defer：画面ができあがってから動かす） #}
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
   {# ===== 全画面で共通のヘッダー ===== #}

@@ -12,11 +12,27 @@
   </div>
 
   {% if cards %}
+    {# ----- 絞り込みボタン（押したときの動きは static/app.js） ----- #}
+    {# selectattr("priority")：priority が入っている（＝今日の申し送りがある）カードだけを集めて数える #}
+    <div class="filter-bar">
+      <button type="button" class="filter-button is-selected" data-filter="all" aria-pressed="true">
+        すべて（{{ cards|length }}）
+      </button>
+      <button type="button" class="filter-button" data-filter="handover" aria-pressed="false">
+        申し送りあり（{{ cards|selectattr("priority")|list|length }}）
+      </button>
+      <button type="button" class="filter-button" data-filter="open-request" aria-pressed="false">
+        依頼が未対応（{{ cards|selectattr("has_open_request")|list|length }}）
+      </button>
+    </div>
+
     <div class="patient-grid">
       {% for card in cards %}
         {% set patient = card.patient %}
-        {# 今日の申し送りがあれば、重要度に合わせてカードの色を変える #}
-        <div class="patient-card {% if card.priority %}priority-{{ card.priority }}{% endif %}">
+        {# data-has-handover と data-open-request：JavaScript が絞り込みに使う印 #}
+        <div class="patient-card {% if card.priority %}priority-{{ card.priority }}{% endif %}"
+             data-has-handover="{{ 'yes' if card.priority else 'no' }}"
+             data-open-request="{{ 'yes' if card.has_open_request else 'no' }}">
           <div class="patient-card-top">
             <span class="room">{{ patient.room_number }}</span>
             {% if card.priority %}
@@ -24,7 +40,7 @@
             {% endif %}
           </div>
 
-          <div class="patient-name">{{ patient.name }}さん</div>
+          <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="patient-name patient-link">{{ patient.name }}さん</a>
           <div class="patient-info">{{ patient.age }}歳・{{ patient.diagnosis }}／担当 {{ patient.nurse_name }}</div>
 
           <div class="patient-status">
@@ -43,8 +59,7 @@
             {% endif %}
           </div>
 
-          {# 患者詳細は段階5で作るので、今は編集画面へのリンクだけ #}
-          <a href="{{ url_for('patient_edit', patient_id=patient.id) }}" class="card-link">編集する</a>
+          <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="card-link">詳しく見る</a>
         </div>
       {% endfor %}
     </div>
