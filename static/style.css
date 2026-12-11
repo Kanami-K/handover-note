@@ -165,3 +165,256 @@ a {
   font-size: 13px;
   padding: 0 24px 32px;
 }
+
+/* =============================================
+   段階3で追加：患者一覧・フォーム・メッセージ
+   ============================================= */
+
+/* ----- 重要度の色 ----- */
+:root {
+  --red: #C2443C;          /* 緊急のラベル */
+  --red-text: #A93A33;
+  --red-bg: #FFF4F2;       /* 緊急のカードの背景 */
+  --red-border: #EFB8B1;
+  --orange-bg: #F8DFAE;    /* 要対応のラベル */
+  --orange-text: #6B4100;
+  --orange-border: #F2DDB8;
+  --sky-border: #D6E8F2;   /* 経過観察の線 */
+  --green-text: #3E6B3A;   /* 対応済み */
+  --request-text: #8A5300; /* 日勤への依頼 */
+}
+
+/* ----- 見出しとボタンを横に並べる ----- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.page-head .page-title {
+  margin-bottom: 0;
+}
+
+/* 白地に水色の線のボタン */
+.btn-outline {
+  background: var(--surface);
+  color: var(--blue-text);
+  border: 1.5px solid var(--blue);
+}
+
+.btn-outline:hover {
+  background: var(--blue-light);
+}
+
+/* 線も背景もないボタン（キャンセルなど） */
+.btn-ghost {
+  background: transparent;
+  color: #4A5763;
+}
+
+.btn-ghost:hover {
+  background: var(--bg);
+}
+
+/* ----- 患者一覧のカード ----- */
+.patient-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));  /* 4列に並べる */
+  gap: 12px;
+}
+
+.patient-card {
+  background: var(--surface);
+  border: 2px solid #EFE9DC;
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 重要度ごとのカードの色 */
+.patient-card.priority-1 {
+  background: var(--red-bg);
+  border-color: var(--red-border);
+}
+
+.patient-card.priority-2 {
+  border-color: var(--orange-border);
+}
+
+.patient-card.priority-3 {
+  border-color: var(--sky-border);
+}
+
+.patient-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.room {
+  font-family: "M PLUS Rounded 1c", sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--blue-text);
+}
+
+.patient-name {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.patient-info {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.patient-status {
+  font-size: 13px;
+  color: #4A5763;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.req-open {
+  margin-left: 6px;
+  color: var(--request-text);
+  font-weight: 700;
+}
+
+.req-done {
+  margin-left: 6px;
+  color: var(--green-text);
+  font-weight: 700;
+}
+
+.card-link {
+  margin-top: auto;        /* カードのいちばん下に置く */
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ----- 重要度のラベル ----- */
+.badge {
+  margin-left: auto;       /* 右に寄せる */
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.badge-1 {
+  background: var(--red);
+  color: #FFFFFF;
+}
+
+.badge-2 {
+  background: var(--orange-bg);
+  color: var(--orange-text);
+}
+
+.badge-3 {
+  background: var(--blue-light);
+  color: #245A82;
+}
+
+/* ----- フォーム ----- */
+.back-link {
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 28px;
+  max-width: 760px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));  /* 2列 */
+  gap: 16px 20px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  font-weight: 700;
+}
+
+.input {
+  font: inherit;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #D9D2C2;
+  background: #FFFDF8;
+  color: var(--text);
+}
+
+.input:focus {
+  outline: 3px solid var(--blue-light);
+  border-color: var(--blue);
+}
+
+.error {
+  margin: 0;
+  color: var(--red-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form-note {
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #EFE9DC;
+}
+
+/* ----- 「保存しました」のメッセージ ----- */
+.flash-area {
+  margin-bottom: 20px;
+}
+
+.flash {
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #EEF6EC;
+  color: var(--green-text);
+  font-weight: 700;
+}
+
+/* ----- 画面がせまいとき（タブレット・スマホ） ----- */
+@media (max-width: 900px) {
+  .patient-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));  /* 2列にする */
+  }
+}
+
+@media (max-width: 560px) {
+  .patient-grid,
+  .form-grid {
+    grid-template-columns: 1fr;  /* 1列にする */
+  }
+}

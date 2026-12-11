@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}｜申し送りノート{% endblock %}
+
+{% block content %}
+  <a href="{{ url_for('patients') }}" class="back-link">← 患者一覧にもどる</a>
+  <h1 class="page-title">{{ title }}</h1>
+
+  {# novalidate：ブラウザのチェックを止めて、Flask 側の入力チェックを確かめられるようにする #}
+  <form method="post" class="form-card" novalidate>
+    {# 安全のための見えない鍵（CSRF対策）。Javaの Spring Security の _csrf にあたる #}
+    {{ form.hidden_tag() }}
+
+    <div class="form-grid">
+      {% for field in [form.room_number, form.name, form.age, form.diagnosis, form.nurse_name] %}
+        <div class="form-field">
+          {{ field.label }}
+          {{ field(class="input") }}
+          {# 入力チェックのエラーがあれば、欄の下に赤字で出す #}
+          {% for error in field.errors %}
+            <p class="error">{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <p class="form-note">※ 本物の患者さんの情報は入力しないでください（架空の名前で登録します）</p>
+
+    <div class="form-actions">
+      <a href="{{ url_for('patients') }}" class="btn btn-ghost">キャンセル</a>
+      {{ form.submit(class="btn btn-primary") }}
+    </div>
+  </form>
+{% endblock %}

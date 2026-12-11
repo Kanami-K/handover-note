@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}患者一覧｜申し送りノート{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="page-sub">{{ today_text }}　{{ cards|length }}名・部屋番号順</p>
+      <h1 class="page-title">患者一覧</h1>
+    </div>
+    <a href="{{ url_for('patient_new') }}" class="btn btn-outline">＋ 患者さんを登録</a>
+  </div>
+
+  {% if cards %}
+    <div class="patient-grid">
+      {% for card in cards %}
+        {% set patient = card.patient %}
+        {# 今日の申し送りがあれば、重要度に合わせてカードの色を変える #}
+        <div class="patient-card {% if card.priority %}priority-{{ card.priority }}{% endif %}">
+          <div class="patient-card-top">
+            <span class="room">{{ patient.room_number }}</span>
+            {% if card.priority %}
+              <span class="badge badge-{{ card.priority }}">{{ card.priority_label }}</span>
+            {% endif %}
+          </div>
+
+          <div class="patient-name">{{ patient.name }}さん</div>
+          <div class="patient-info">{{ patient.age }}歳・{{ patient.diagnosis }}／担当 {{ patient.nurse_name }}</div>
+
+          <div class="patient-status">
+            {% if card.tag_names %}
+              {{ card.tag_names|join("・") }}
+            {% elif card.priority %}
+              申し送りあり
+            {% else %}
+              <span class="muted">特記事項なし</span>
+            {% endif %}
+
+            {% if card.has_open_request %}
+              <span class="req-open">依頼あり</span>
+            {% elif card.has_done_request %}
+              <span class="req-done">依頼 対応済み</span>
+            {% endif %}
+          </div>
+
+          {# 患者詳細は段階5で作るので、今は編集画面へのリンクだけ #}
+          <a href="{{ url_for('patient_edit', patient_id=patient.id) }}" class="card-link">編集する</a>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p>まだ患者さんが登録されていません。</p>
+    </div>
+  {% endif %}
+{% endblock %}

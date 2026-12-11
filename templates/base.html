@@ -26,8 +26,9 @@
         {# 今いる画面のタブに is-active を付けて、色を変える #}
         <a href="{{ url_for('index') }}"
            class="nav-link {% if request.endpoint == 'index' %}is-active{% endif %}">今日の申し送り</a>
-        {# 患者一覧は段階3で作るので、今はリンク先なし #}
-        <a href="#" class="nav-link">患者一覧</a>
+        {# patients、patient_new、patient_edit のどれかなら「患者一覧」タブを光らせる #}
+        <a href="{{ url_for('patients') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('patient') %}is-active{% endif %}">患者一覧</a>
       </nav>
 
       {# 申し送り入力は段階4で作るので、今はリンク先なし #}
@@ -35,8 +36,19 @@
     </div>
   </header>
 
-  {# ===== 画面ごとの中身がここに入る ===== #}
   <main class="container">
+    {# ===== flash() で送ったメッセージ（「保存しました」など）を出す ===== #}
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash-area">
+          {% for message in messages %}
+            <p class="flash">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {# ===== 画面ごとの中身がここに入る ===== #}
     {% block content %}{% endblock %}
   </main>
 
