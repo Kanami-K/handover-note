@@ -7,8 +7,8 @@
   <p class="page-sub">夜勤 → 日勤</p>
   <h1 class="page-title">今日の申し送り</h1>
 
-  {# 段階5で、ここに申し送りのカードを重要度順に並べる #}
+  {# 確認用：データベースに入っている件数（段階5で消す） #}
   <div class="empty">
-    <p>まだ申し送りはありません。</p>
+    <p>確認用：患者さん {{ counts.patients }}人／項目 {{ counts.tags }}個／申し送り {{ counts.handovers }}件</p>
   </div>
 {% endblock %}
