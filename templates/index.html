@@ -1,0 +1,14 @@
+{# base.html の枠を使う #}
+{% extends "base.html" %}
+
+{% block title %}今日の申し送り｜申し送りノート{% endblock %}
+
+{% block content %}
+  <p class="page-sub">夜勤 → 日勤</p>
+  <h1 class="page-title">今日の申し送り</h1>
+
+  {# 段階5で、ここに申し送りのカードを重要度順に並べる #}
+  <div class="empty">
+    <p>まだ申し送りはありません。</p>
+  </div>
+{% endblock %}

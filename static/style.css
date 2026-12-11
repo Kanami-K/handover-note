@@ -1,0 +1,167 @@
+/* =============================================
+   style.css：アプリ全体の見た目
+   色は完成イメージ（水色×クリーム）に合わせている
+   ============================================= */
+
+/* ----- よく使う色に名前を付けておく ----- */
+:root {
+  --bg: #FBF7EE;          /* 背景のクリーム色 */
+  --surface: #FFFFFF;     /* カードやヘッダーの白 */
+  --text: #33404D;        /* 本文の文字 */
+  --text-muted: #5E6A75;  /* 補足の文字（少し薄い） */
+  --title: #2B3A47;       /* 見出しの文字 */
+  --border: #E8E1D1;      /* 線の色 */
+  --blue: #3C82B5;        /* メインのボタン */
+  --blue-text: #2F6F9F;   /* リンクやロゴの文字 */
+  --blue-dark: #1F5079;   /* 濃い水色の文字 */
+  --blue-light: #DCEEF8;  /* うすい水色の背景 */
+}
+
+/* ----- 全体 ----- */
+* {
+  box-sizing: border-box;  /* 幅の計算に余白と線を含める */
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+a {
+  color: var(--blue-text);
+}
+
+/* ----- ヘッダー ----- */
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;           /* 横に並べる */
+  flex-wrap: wrap;         /* 画面が狭いときは折り返す */
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "M PLUS Rounded 1c", sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--blue-text);
+  text-decoration: none;
+}
+
+.logo-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--blue-light);
+}
+
+/* ----- ナビゲーション（タブ） ----- */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 auto;          /* 残りの幅を使って、ボタンを右に寄せる */
+}
+
+.nav-link {
+  padding: 10px 16px;
+  border-radius: 999px;    /* 丸いタブ */
+  color: #4A5763;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.nav-link:hover {
+  background: var(--bg);
+}
+
+/* 今いる画面のタブ */
+.nav-link.is-active {
+  background: var(--blue-light);
+  color: var(--blue-dark);
+  font-weight: 700;
+}
+
+/* ----- ボタン ----- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;        /* 押しやすい高さ */
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--blue);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background: var(--blue-dark);
+}
+
+/* ----- 中身のエリア ----- */
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
+}
+
+.page-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.page-title {
+  margin: 0 0 24px;
+  font-family: "M PLUS Rounded 1c", sans-serif;
+  font-weight: 800;
+  font-size: 32px;
+  color: var(--title);
+}
+
+/* データがないときの表示 */
+.empty {
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* ----- フッター ----- */
+.site-footer {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 0 24px 32px;
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# 画面ごとにタイトルを変えられるようにしておく #}
+  <title>{% block title %}申し送りノート{% endblock %}</title>
+  {# 見出し用の丸い文字と、本文用の文字（Google Fonts） #}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  {# static/style.css を読み込む #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {# ===== 全画面で共通のヘッダー ===== #}
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="{{ url_for('index') }}" class="logo">
+        <span class="logo-mark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+        </span>
+        申し送りノート
+      </a>
+
+      <nav class="nav">
+        {# 今いる画面のタブに is-active を付けて、色を変える #}
+        <a href="{{ url_for('index') }}"
+           class="nav-link {% if request.endpoint == 'index' %}is-active{% endif %}">今日の申し送り</a>
+        {# 患者一覧は段階3で作るので、今はリンク先なし #}
+        <a href="#" class="nav-link">患者一覧</a>
+      </nav>
+
+      {# 申し送り入力は段階4で作るので、今はリンク先なし #}
+      <a href="#" class="btn btn-primary">＋ 申し送りを書く</a>
+    </div>
+  </header>
+
+  {# ===== 画面ごとの中身がここに入る ===== #}
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    ※ このアプリに入っている名前・内容はすべて架空のものです
+  </footer>
+</body>
+</html>
