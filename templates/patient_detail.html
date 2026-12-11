@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}{{ patient.name }}さん｜申し送りノート{% endblock %}
+
+{% block content %}
+  <a href="{{ url_for('patients') }}" class="back-link">← 患者一覧にもどる</a>
+
+  <div class="page-head">
+    <div>
+      <p class="page-sub">{{ patient.room_number }}号室　{{ patient.age }}歳・{{ patient.diagnosis }}／担当 {{ patient.nurse_name }}</p>
+      <h1 class="page-title">{{ patient.name }}さん</h1>
+    </div>
+    <div class="head-actions">
+      <a href="{{ url_for('patient_edit', patient_id=patient.id) }}" class="btn btn-ghost">患者情報を編集</a>
+      {# ?patient_id=… を付けて、この患者さんが選ばれた状態で入力画面を開く #}
+      <a href="{{ url_for('handover_new', patient_id=patient.id) }}" class="btn btn-primary">＋ この患者さんの申し送りを書く</a>
+    </div>
+  </div>
+
+  <h2 class="section-title">申し送りの経過</h2>
+
+  {% if groups %}
+    {# 日付ごとのまとまり（新しい日付が上） #}
+    {% for group in groups %}
+      <section class="day-group">
+        <h3 class="day-title">
+          {{ group.date_text }}
+          {% if group.is_today %}<span class="today-mark">今日</span>{% endif %}
+        </h3>
+        <div class="handover-list">
+          {% for handover in group.handovers %}
+            {% with back = "patient" %}
+              {% include "_handover_card.html" %}
+            {% endwith %}
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <p>この患者さんの申し送りはまだありません。</p>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{# =============================================
+   申し送り1件分のカード（部品）
+   今日の申し送り一覧と、患者詳細の2か所で使い回す
+   使う側から渡すもの：
+     handover … 申し送り1件
+     back     … ボタンを押したあとのもどり先（"index" か "patient"）
+   ============================================= #}
+<article class="handover-card priority-{{ handover.priority }}" id="handover-{{ handover.id }}">
+  <div class="handover-head">
+    <span class="badge badge-left badge-{{ handover.priority }}">{{ handover.priority_label }}</span>
+
+    {# 今日の申し送り一覧のときだけ、患者さんの名前を出す（患者詳細では名前が見出しにあるので不要） #}
+    {% if back == "index" %}
+      <h2 class="handover-patient">
+        <a href="{{ url_for('patient_detail', patient_id=handover.patient.id) }}" class="patient-link">
+          {{ handover.patient.room_number }}号室　{{ handover.patient.name }}さん
+        </a>
+        <span class="handover-patient-sub">（{{ handover.patient.age }}歳・{{ handover.patient.diagnosis }}）</span>
+      </h2>
+    {% endif %}
+
+    <span class="handover-writer">書いた人：{{ handover.written_by }}</span>
+  </div>
+
+  {% if handover.tags %}
+    <div class="tag-list">
+      {% for tag in handover.tags %}
+        <span class="tag">{{ tag.name }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <p class="handover-content">{{ handover.content }}</p>
+
+  {# 日勤への依頼：ボタンで「対応済み」⇔「未対応」を切りかえる #}
+  {% if handover.request_text %}
+    <form method="post"
+          action="{{ url_for('handover_toggle_request', handover_id=handover.id) }}"
+          class="request-box {% if handover.request_done %}is-done{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <p class="request-text">
+        <span class="request-label">{% if handover.request_done %}対応済み{% else %}日勤への依頼{% endif %}</span>
+        {{ handover.request_text }}
+      </p>
+      <button type="submit" class="request-button">
+        {% if handover.request_done %}未対応にもどす{% else %}対応済みにする{% endif %}
+      </button>
+    </form>
+  {% endif %}
+
+  <div class="handover-actions">
+    <a href="{{ url_for('handover_edit', handover_id=handover.id) }}">編集する</a>
+  </div>
+</article>

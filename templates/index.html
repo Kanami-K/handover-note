@@ -11,42 +11,33 @@
     <p class="page-sub">重要度の高い順に並んでいます</p>
   </div>
 
+  {# ----- 上に並べる4つの件数 ----- #}
+  <div class="summary-grid">
+    <div class="summary-tile summary-urgent">
+      <div class="summary-label">緊急</div>
+      <div class="summary-number">{{ summary.urgent }}<span>件</span></div>
+    </div>
+    <div class="summary-tile summary-action">
+      <div class="summary-label">要対応</div>
+      <div class="summary-number">{{ summary.action }}<span>件</span></div>
+    </div>
+    <div class="summary-tile summary-watch">
+      <div class="summary-label">経過観察</div>
+      <div class="summary-number">{{ summary.watch }}<span>件</span></div>
+    </div>
+    <div class="summary-tile summary-request">
+      <div class="summary-label">日勤への依頼（未対応）</div>
+      <div class="summary-number">{{ summary.open_requests }}<span>件</span></div>
+    </div>
+  </div>
+
+  {# ----- 申し送りのカード（部品 _handover_card.html を使う） ----- #}
   {% if handovers %}
     <div class="handover-list">
       {% for handover in handovers %}
-        {# 重要度に合わせてカードの色を変える（priority-1 が緊急） #}
-        <article class="handover-card priority-{{ handover.priority }}">
-          <div class="handover-head">
-            <span class="badge badge-left badge-{{ handover.priority }}">{{ handover.priority_label }}</span>
-            <h2 class="handover-patient">
-              {{ handover.patient.room_number }}号室　{{ handover.patient.name }}さん
-              <span class="handover-patient-sub">（{{ handover.patient.age }}歳・{{ handover.patient.diagnosis }}）</span>
-            </h2>
-            <span class="handover-writer">書いた人：{{ handover.written_by }}</span>
-          </div>
-
-          {% if handover.tags %}
-            <div class="tag-list">
-              {% for tag in handover.tags %}
-                <span class="tag">{{ tag.name }}</span>
-              {% endfor %}
-            </div>
-          {% endif %}
-
-          <p class="handover-content">{{ handover.content }}</p>
-
-          {# 依頼があるときだけ、黄色い枠で目立たせる（対応済みなら緑） #}
-          {% if handover.request_text %}
-            <div class="request-box {% if handover.request_done %}is-done{% endif %}">
-              <span class="request-label">{% if handover.request_done %}対応済み{% else %}日勤への依頼{% endif %}</span>
-              {{ handover.request_text }}
-            </div>
-          {% endif %}
-
-          <div class="handover-actions">
-            <a href="{{ url_for('handover_edit', handover_id=handover.id) }}">編集する</a>
-          </div>
-        </article>
+        {% with back = "index" %}
+          {% include "_handover_card.html" %}
+        {% endwith %}
       {% endfor %}
     </div>
   {% else %}

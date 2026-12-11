@@ -134,3 +134,57 @@ def update_handover(handover, form):
 def delete_handover(handover):
     """申し送りを削除する"""
     repo.delete(handover)
+
+
+# =============================================
+# 段階5で追加
+# =============================================
+def summarize_handovers(handovers):
+    """申し送りのリストから、重要度ごとの件数と、未対応の依頼の件数を数える
+    （今日の申し送りの上に出す4つの数字）"""
+    summary = {
+        "urgent": 0,         # 緊急
+        "action": 0,         # 要対応
+        "watch": 0,          # 経過観察
+        "open_requests": 0,  # 日勤への依頼で、まだ対応していないもの
+    }
+    for handover in handovers:
+        if handover.priority == 1:
+            summary["urgent"] += 1
+        elif handover.priority == 2:
+            summary["action"] += 1
+        elif handover.priority == 3:
+            summary["watch"] += 1
+
+        if handover.request_text and not handover.request_done:
+            summary["open_requests"] += 1
+    return summary
+
+
+def group_handovers_by_date(handovers):
+    """申し送りを日付ごとにまとめる（患者詳細で使う）
+    ・新しい日付が上
+    ・同じ日の中は、重要度の高い順 → 書いた順"""
+    handovers_by_date = {}
+    for handover in handovers:
+        handovers_by_date.setdefault(handover.date, []).append(handover)
+
+    groups = []
+    for target_date in sorted(handovers_by_date.keys(), reverse=True):
+        day_handovers = sorted(
+            handovers_by_date[target_date],
+            key=lambda h: (h.priority, h.created_at),
+        )
+        groups.append({
+            "date_text": format_date_jp(target_date),
+            "is_today": target_date == date.today(),
+            "handovers": day_handovers,
+        })
+    return groups
+
+
+def toggle_request_done(handover):
+    """依頼の「対応済み」と「未対応」を切りかえる（依頼がない申し送りは何もしない）"""
+    if handover.request_text:
+        handover.request_done = not handover.request_done
+        repo.save(handover)

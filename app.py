@@ -44,8 +44,6 @@ db.init_app(app)
 migrate = Migrate(app, db)
 
 # すべての POST に安全チェック（CSRF対策）をかける
-# 削除ボタンのような「フォームクラスを使わない POST」も守れるようになる
-# Javaの Spring Security の CSRF 対策にあたる
 csrf = CSRFProtect(app)
 
 
@@ -62,6 +60,7 @@ def index():
     return render_template(
         "index.html",
         handovers=handovers,
+        summary=services.summarize_handovers(handovers),   # 上に出す4つの件数
         today_text=services.format_date_jp(date.today()),
     )
 
@@ -77,6 +76,15 @@ def patients():
     )
 
 
+# ===== 患者詳細（申し送りの経過） =====
+# Javaの @GetMapping("/patients/{id}") にあたる
+@app.route("/patients/<int:patient_id>")
+def patient_detail(patient_id):
+    patient = repo.find_patient(patient_id)
+    groups = services.group_handovers_by_date(patient.handovers)
+    return render_template("patient_detail.html", patient=patient, groups=groups)
+
+
 # ===== 患者さんの登録 =====
 # GET：空のフォームを表示する／POST：入力された内容を保存する
 @app.route("/patients/new", methods=["GET", "POST"])
@@ -84,7 +92,6 @@ def patient_new():
     form = PatientForm()
 
     # validate_on_submit()：POST で送られてきて、入力チェックも OK なら True
-    # Javaの if (!result.hasErrors()) { ... } にあたる
     if form.validate_on_submit():
         services.create_patient(form)
         flash("患者さんを登録しました")
@@ -102,7 +109,7 @@ def patient_edit(patient_id):
     if form.validate_on_submit():
         services.update_patient(patient, form)
         flash(f"{patient.name}さんの情報を保存しました")
-        return redirect(url_for("patients"))
+        return redirect(url_for("patient_detail", patient_id=patient.id))
 
     return render_template("patient_form.html", form=form, title="患者さんの情報を編集")
 
@@ -146,14 +153,31 @@ def handover_edit(handover_id):
 
 
 # ===== 申し送りの削除 =====
-# 削除は POST だけ受けつける（URL を開いただけで消えないように）
-# Javaの @PostMapping("/handovers/{id}/delete") にあたる
 @app.route("/handovers/<int:handover_id>/delete", methods=["POST"])
 def handover_delete(handover_id):
     handover = repo.find_handover(handover_id)
     services.delete_handover(handover)
     flash("申し送りを削除しました")
     return redirect(url_for("index"))
+
+
+# ===== 依頼の「対応済み」⇔「未対応」を切りかえる =====
+@app.route("/handovers/<int:handover_id>/toggle-request", methods=["POST"])
+def handover_toggle_request(handover_id):
+    handover = repo.find_handover(handover_id)
+    services.toggle_request_done(handover)
+
+    if handover.request_done:
+        flash("依頼を「対応済み」にしました")
+    else:
+        flash("依頼を「未対応」にもどしました")
+
+    # ボタンを押した画面にもどる（_anchor：同じカードの位置まで自動でスクロールする）
+    # back は画面から送られてくる値。決まった2つ以外の行き先にはしない（安全のため）
+    anchor = f"handover-{handover.id}"
+    if request.form.get("back") == "patient":
+        return redirect(url_for("patient_detail", patient_id=handover.patient_id, _anchor=anchor))
+    return redirect(url_for("index", _anchor=anchor))
 
 
 # このファイルを直接実行したときだけ、開発用サーバーを起動する
