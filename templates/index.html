@@ -1,17 +1,34 @@
 {% extends "base.html" %}
 
-{% block title %}今日の申し送り｜申し送りノート{% endblock %}
+{% block title %}申し送り｜申し送りノート{% endblock %}
 
 {% block content %}
   <div class="page-head">
     <div>
-      <p class="page-sub">{{ today_text }}　夜勤 → 日勤</p>
-      <h1 class="page-title">今日の申し送り</h1>
+      <p class="page-sub">{{ date_text }}</p>
+      <h1 class="page-title">申し送り</h1>
     </div>
     <p class="page-sub">重要度の高い順に並んでいます</p>
   </div>
 
-  {# ----- 上に並べる4つの件数 ----- #}
+  {# ----- 勤務帯の切りかえタブ（朝／夕方） ----- #}
+  <div class="shift-tabs">
+    {% for key, label in shift_tabs.items() %}
+      <a href="{{ url_for('index', shift=key, date=target_date.isoformat()) }}"
+         class="shift-tab {% if key == shift %}is-active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {# ----- 前の日・次の日へ ----- #}
+  <div class="date-nav">
+    <a href="{{ url_for('index', shift=shift, date=prev_date.isoformat()) }}">← 前の日</a>
+    <a href="{{ url_for('index', shift=shift, date=next_date.isoformat()) }}">次の日 →</a>
+    {% if not is_current %}
+      <a href="{{ url_for('index') }}" class="date-nav-now">今の申し送りにもどる</a>
+    {% endif %}
+  </div>
+
+  {# ----- 4つの件数 ----- #}
   <div class="summary-grid">
     <div class="summary-tile summary-urgent">
       <div class="summary-label">緊急</div>
@@ -26,12 +43,13 @@
       <div class="summary-number">{{ summary.watch }}<span>件</span></div>
     </div>
     <div class="summary-tile summary-request">
-      <div class="summary-label">日勤への依頼（未対応）</div>
+      {# 「日勤への依頼」か「夜勤への依頼」かは、勤務帯で変わる #}
+      <div class="summary-label">{{ request_label }}（未対応）</div>
       <div class="summary-number">{{ summary.open_requests }}<span>件</span></div>
     </div>
   </div>
 
-  {# ----- 申し送りのカード（部品 _handover_card.html を使う） ----- #}
+  {# ----- 申し送りのカード ----- #}
   {% if handovers %}
     <div class="handover-list">
       {% for handover in handovers %}
@@ -42,7 +60,7 @@
     </div>
   {% else %}
     <div class="empty">
-      <p>今日の申し送りはまだありません。</p>
+      <p>この勤務帯の申し送りはまだありません。</p>
     </div>
   {% endif %}
 {% endblock %}

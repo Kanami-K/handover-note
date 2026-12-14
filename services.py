@@ -1,28 +1,82 @@
 # =============================================
 # services.py：画面に出すための形にまとめるファイル
-# Javaの Service にあたる。
-# Controller（app.py）と Repository（db.py）のあいだで、計算や組み立てをする
+# Javaの Service にあたる
 # =============================================
-from datetime import date
+from datetime import date, datetime, timedelta
 
 import db as repo
-from models import PRIORITY_LABELS, Handover, Patient
+from models import DAY_TO_NIGHT, NIGHT_TO_DAY, PRIORITY_LABELS, Handover, Patient
 
 # 曜日の漢字（月曜日が0番）
 WEEKDAYS = "月火水木金土日"
 
+# 勤務の切りかえ時刻（8時〜18時が日勤帯、18時〜翌朝8時が夜勤帯）
+DAY_SHIFT_START = 8
+NIGHT_SHIFT_START = 18
+
+# 同じ日の中での勤務帯の順番（朝の申し送り → 夕方の申し送り）
+SHIFT_ORDER = {NIGHT_TO_DAY: 0, DAY_TO_NIGHT: 1}
+
 
 def format_date_jp(target_date):
-    """日付を「2026年12月11日（金）」の形にする"""
+    """日付を「2026年12月14日（月）」の形にする"""
     weekday = WEEKDAYS[target_date.weekday()]
     return f"{target_date.year}年{target_date.month}月{target_date.day}日（{weekday}）"
+
+
+def parse_date(text, default):
+    """「2026-12-14」のような文字を日付にする。空や形がおかしいときは default を返す"""
+    if not text:
+        return default
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return default
+
+
+# =============================================
+# 勤務帯（時間で自動に切りかえる）
+# =============================================
+def get_shift_context(now=None):
+    """今の時刻から、
+    ・トップ画面で最初に見せる申し送り（今の勤務が受けた申し送り）
+    ・入力画面で最初に選んでおく申し送り（今の勤務が次に渡す申し送り）
+    の勤務帯と日付を決める。
+    日付は「申し送りを渡す日」にそろえる。
+    now を渡せるようにしているのは、テストで好きな時刻を試すため"""
+    if now is None:
+        now = datetime.now()
+    today = now.date()
+
+    if DAY_SHIFT_START <= now.hour < NIGHT_SHIFT_START:
+        # 日勤の時間帯（8時〜18時）
+        # 見る：今朝受けた「夜勤→日勤」／書く：今日の夕方に渡す「日勤→夜勤」
+        return {
+            "view_shift": NIGHT_TO_DAY, "view_date": today,
+            "write_shift": DAY_TO_NIGHT, "write_date": today,
+        }
+
+    if now.hour >= NIGHT_SHIFT_START:
+        # 夜勤の時間帯（18時〜0時）
+        # 見る：今日の夕方に受けた「日勤→夜勤」／書く：明日の朝に渡す「夜勤→日勤」
+        return {
+            "view_shift": DAY_TO_NIGHT, "view_date": today,
+            "write_shift": NIGHT_TO_DAY, "write_date": today + timedelta(days=1),
+        }
+
+    # 夜勤の時間帯（0時〜8時）
+    # 見る：前の日の夕方に受けた「日勤→夜勤」／書く：今朝渡す「夜勤→日勤」
+    return {
+        "view_shift": DAY_TO_NIGHT, "view_date": today - timedelta(days=1),
+        "write_shift": NIGHT_TO_DAY, "write_date": today,
+    }
 
 
 # =============================================
 # 患者さん
 # =============================================
 def get_patient_cards():
-    """患者一覧のカードに出す情報を、全員分まとめて返す"""
+    """患者一覧のカードに出す情報を、全員分まとめて返す（今日の申し送りは勤務帯を問わず全部見る）"""
     patients = repo.find_all_patients()
     today_handovers = repo.find_handovers_by_date(date.today())
 
@@ -45,7 +99,6 @@ def get_patient_cards():
                 if tag.name not in tag_names:
                     tag_names.append(tag.name)
 
-        # 日勤への依頼が「まだ」のものがあるか／「対応済み」のものがあるか
         has_open_request = any(h.request_text and not h.request_done for h in handovers)
         has_done_request = any(h.request_text and h.request_done for h in handovers)
 
@@ -85,9 +138,9 @@ def update_patient(patient, form):
 # =============================================
 # 申し送り
 # =============================================
-def get_today_handovers():
-    """今日の申し送りを、重要度の高い順に返す"""
-    return repo.find_handovers_by_date_sorted(date.today())
+def get_handovers(target_date, shift):
+    """指定した日付と勤務帯の申し送りを、重要度の高い順に返す"""
+    return repo.find_handovers_by_date_sorted(target_date, shift)
 
 
 def set_handover_choices(form):
@@ -103,6 +156,7 @@ def _copy_form_to_handover(form, handover):
     """フォームに入力された値を、申し送りに書き写す"""
     handover.patient_id = form.patient_id.data
     handover.date = form.date.data
+    handover.shift = form.shift.data
     handover.priority = form.priority.data
     handover.content = form.content.data
     handover.written_by = form.written_by.data
@@ -136,17 +190,13 @@ def delete_handover(handover):
     repo.delete(handover)
 
 
-# =============================================
-# 段階5で追加
-# =============================================
 def summarize_handovers(handovers):
-    """申し送りのリストから、重要度ごとの件数と、未対応の依頼の件数を数える
-    （今日の申し送りの上に出す4つの数字）"""
+    """申し送りのリストから、重要度ごとの件数と、未対応の依頼の件数を数える"""
     summary = {
         "urgent": 0,         # 緊急
         "action": 0,         # 要対応
         "watch": 0,          # 経過観察
-        "open_requests": 0,  # 日勤への依頼で、まだ対応していないもの
+        "open_requests": 0,  # 依頼で、まだ対応していないもの
     }
     for handover in handovers:
         if handover.priority == 1:
@@ -164,7 +214,8 @@ def summarize_handovers(handovers):
 def group_handovers_by_date(handovers):
     """申し送りを日付ごとにまとめる（患者詳細で使う）
     ・新しい日付が上
-    ・同じ日の中は、重要度の高い順 → 書いた順"""
+    ・同じ日の中は、夕方の申し送り → 朝の申し送り（新しいほうが上）
+    ・同じ勤務帯の中は、重要度の高い順 → 書いた順"""
     handovers_by_date = {}
     for handover in handovers:
         handovers_by_date.setdefault(handover.date, []).append(handover)
@@ -173,7 +224,7 @@ def group_handovers_by_date(handovers):
     for target_date in sorted(handovers_by_date.keys(), reverse=True):
         day_handovers = sorted(
             handovers_by_date[target_date],
-            key=lambda h: (h.priority, h.created_at),
+            key=lambda h: (-SHIFT_ORDER.get(h.shift, 0), h.priority, h.created_at),
         )
         groups.append({
             "date_text": format_date_jp(target_date),

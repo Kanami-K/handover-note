@@ -850,3 +850,90 @@ textarea.input {
 .patient-card[hidden] {
   display: none;
 }
+/* =============================================
+   追加機能：勤務帯の切りかえ
+   ============================================= */
+
+/* ----- 朝／夕方のタブ ----- */
+.shift-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+  max-width: 560px;
+}
+
+.shift-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: #4A5763;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.shift-tab:hover {
+  background: var(--bg);
+}
+
+/* 選ばれている勤務帯 */
+.shift-tab.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #FFFFFF;
+}
+
+/* ----- 前の日・次の日 ----- */
+.date-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.date-nav a {
+  text-decoration: none;
+}
+
+.date-nav-now {
+  margin-left: auto;
+}
+
+/* ----- 患者詳細のカードに出す勤務帯のラベル ----- */
+.shift-chip {
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sky-border);
+  background: var(--surface);
+  color: #245A82;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ----- 入力画面の勤務帯ボタン（2つを横に並べる） ----- */
+.shift-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shift-choices .choice {
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 14px;
+  border-width: 2px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .shift-tabs,
+  .shift-choices {
+    grid-template-columns: 1fr;
+  }
+}
