@@ -5,6 +5,8 @@
 import os
 from datetime import timedelta
 
+import click               # ターミナルのコマンドで「本当にいいですか？」と聞くための道具（Flask に入っている）
+
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
@@ -14,7 +16,7 @@ import db as repo          # Repository（db.py）
 import services            # Service（services.py）
 from forms import HandoverForm, PatientForm
 from models import REQUEST_LABELS, SHIFT_TAB_LABELS, db
-from seed import seed_data
+from seed import reset_demo_data, seed_data
 
 # .env ファイルを読み込む（SECRET_KEY などの秘密の値が入っている）
 load_dotenv()
@@ -41,6 +43,15 @@ csrf = CSRFProtect(app)      # すべての POST に安全チェック
 @app.cli.command("seed")
 def seed_command():
     seed_data()
+
+
+# ターミナルで「python -m flask --app app reset-demo」と打つと、
+# 今のデータを全部消して、デモ用のデータを入れ直す（発表の前に使う）
+# confirmation_option：実行する前に「本当にいいですか？」と聞く（間違えて消さないように）
+@app.cli.command("reset-demo")
+@click.confirmation_option(prompt="今のデータを全部消して、デモ用のデータを入れ直します。よろしいですか？")
+def reset_demo_command():
+    reset_demo_data()
 
 
 def redirect_to_handovers(shift, target_date, anchor=None):
