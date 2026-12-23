@@ -103,3 +103,19 @@ def test_深夜は前の日の夕方の申し送りを見る():
     assert context["view_date"] == date(2026, 12, 14)    # 前の日の夕方に受けたもの
     assert context["write_shift"] == NIGHT_TO_DAY
     assert context["write_date"] == date(2026, 12, 15)   # 今朝渡すもの
+
+
+
+# ----- describe_shift のテスト（どの勤務からどの勤務への申し送りか） -----
+def test_朝の申し送りは昨日の夜勤から今日の日勤へ():
+    today = date(2026, 12, 23)
+    giver, receiver = services.describe_shift(today, NIGHT_TO_DAY, today)
+    assert giver == "昨日の夜勤"
+    assert receiver == "今日の日勤"
+
+
+def test_夕方の申し送りは今日の日勤から今日の夜勤へ():
+    today = date(2026, 12, 23)
+    giver, receiver = services.describe_shift(today, DAY_TO_NIGHT, today)
+    assert giver == "今日の日勤"
+    assert receiver == "今日の夜勤"

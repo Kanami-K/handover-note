@@ -19,13 +19,13 @@ SHIFT_ORDER = {NIGHT_TO_DAY: 0, DAY_TO_NIGHT: 1}
 
 
 def format_date_jp(target_date):
-    """日付を「2026年12月14日（月）」の形にする"""
+    """日付を「2026年12月24日（木）」の形にする"""
     weekday = WEEKDAYS[target_date.weekday()]
     return f"{target_date.year}年{target_date.month}月{target_date.day}日（{weekday}）"
 
 
 def parse_date(text, default):
-    """「2026-12-14」のような文字を日付にする。空や形がおかしいときは default を返す"""
+    """「2026-12-24」のような文字を日付にする。空や形がおかしいときは default を返す"""
     if not text:
         return default
     try:
@@ -39,7 +39,7 @@ def parse_date(text, default):
 # =============================================
 def get_shift_context(now=None):
     """今の時刻から、
-    ・トップ画面で最初に見せる申し送り（今の勤務が受けた申し送り）
+    ・トップ画面と患者一覧で最初に見せる申し送り（今の勤務が受けた申し送り）
     ・入力画面で最初に選んでおく申し送り（今の勤務が次に渡す申し送り）
     の勤務帯と日付を決める。
     日付は「申し送りを渡す日」にそろえる。
@@ -75,14 +75,16 @@ def get_shift_context(now=None):
 # =============================================
 # 患者さん
 # =============================================
-def get_patient_cards():
-    """患者一覧のカードに出す情報を、全員分まとめて返す（今日の申し送りは勤務帯を問わず全部見る）"""
+def get_patient_cards(target_date, shift):
+    """患者一覧のカードに出す情報を、全員分まとめて返す
+    トップ画面と同じく、選んだ日付と勤務帯の申し送りだけを見る
+    （朝と夕方の頼みごとが混ざらないようにするため）"""
     patients = repo.find_all_patients()
-    today_handovers = repo.find_handovers_by_date(date.today())
+    shift_handovers = repo.find_handovers_by_date(target_date, shift)
 
-    # 今日の申し送りを、患者さんごとに分ける（患者id → 申し送りのリスト）
+    # 申し送りを、患者さんごとに分ける（患者id → 申し送りのリスト）
     handovers_by_patient = {}
-    for handover in today_handovers:
+    for handover in shift_handovers:
         handovers_by_patient.setdefault(handover.patient_id, []).append(handover)
 
     cards = []
@@ -92,7 +94,7 @@ def get_patient_cards():
         # いちばん重要な重要度（番号が小さいほど重要）。申し送りがなければ None
         top_priority = min((h.priority for h in handovers), default=None)
 
-        # 今日の申し送りに付いている項目の名前（同じ名前は1回だけ）
+        # 申し送りに付いている項目の名前（同じ名前は1回だけ）
         tag_names = []
         for handover in handovers:
             for tag in handover.tags:
@@ -239,3 +241,54 @@ def toggle_request_done(handover):
     if handover.request_text:
         handover.request_done = not handover.request_done
         repo.save(handover)
+
+
+
+
+# =============================================
+# どの勤務からどの勤務への申し送りかを、言葉にする
+# （タブや説明文で「いつの申し送りか」が分かるようにするため）
+# =============================================
+def _day_word(target_date, today):
+    """日付を「今日」「昨日」「明日」、それ以外は「12/20」のような言葉にする"""
+    if target_date == today:
+        return "今日"
+    if target_date == today - timedelta(days=1):
+        return "昨日"
+    if target_date == today + timedelta(days=1):
+        return "明日"
+    return f"{target_date.month}/{target_date.day}"
+
+
+def describe_shift(target_date, shift, today=None):
+    """申し送りの「渡す側」と「受ける側」を言葉で返す
+    例：(“昨日の夜勤”, “今日の日勤”)
+    ・夜勤 → 日勤：夜勤は前の日の夜に始まるので、渡す側は前の日の夜勤
+    ・日勤 → 夜勤：同じ日の日勤から、同じ日の夜勤へ"""
+    if today is None:
+        today = date.today()
+
+    if shift == NIGHT_TO_DAY:
+        giver = _day_word(target_date - timedelta(days=1), today) + "の夜勤"
+        receiver = _day_word(target_date, today) + "の日勤"
+    else:
+        giver = _day_word(target_date, today) + "の日勤"
+        receiver = _day_word(target_date, today) + "の夜勤"
+    return giver, receiver
+
+
+def get_shift_tabs(target_date, today=None):
+    """タブに出す名前を、勤務帯ごとに返す
+    例：{"night_to_day": "朝｜昨日の夜勤 → 今日の日勤", "day_to_night": "夕方｜今日の日勤 → 今日の夜勤"}"""
+    tabs = {}
+    for shift, prefix in [(NIGHT_TO_DAY, "朝"), (DAY_TO_NIGHT, "夕方")]:
+        giver, receiver = describe_shift(target_date, shift, today)
+        tabs[shift] = f"{prefix}｜{giver} → {receiver}"
+    return tabs
+
+
+def get_shift_note(target_date, shift, today=None):
+    """タブの下に出す説明文を返す
+    例：「昨日の夜勤から、今日の日勤への申し送りを表示しています」"""
+    giver, receiver = describe_shift(target_date, shift, today)
+    return f"{giver}から、{receiver}への申し送りを表示しています"

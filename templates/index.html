@@ -12,12 +12,14 @@
   </div>
 
   {# ----- 勤務帯の切りかえタブ（朝／夕方） ----- #}
-  <div class="shift-tabs">
+    <div class="shift-tabs">
     {% for key, label in shift_tabs.items() %}
       <a href="{{ url_for('index', shift=key, date=target_date.isoformat()) }}"
          class="shift-tab {% if key == shift %}is-active{% endif %}">{{ label }}</a>
     {% endfor %}
   </div>
+  {# どの勤務からどの勤務への申し送りかを、言葉で出す #}
+  <p class="page-sub" style="margin-bottom: 12px;">{{ shift_note }}</p>
 
   {# ----- 前の日・次の日へ ----- #}
   <div class="date-nav">

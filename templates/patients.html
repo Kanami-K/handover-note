@@ -5,15 +5,23 @@
 {% block content %}
   <div class="page-head">
     <div>
-      <p class="page-sub">{{ today_text }}　{{ cards|length }}名・部屋番号順</p>
+      <p class="page-sub">{{ date_text }}　{{ cards|length }}名・部屋番号順</p>
       <h1 class="page-title">患者一覧</h1>
     </div>
     <a href="{{ url_for('patient_new') }}" class="btn btn-outline">＋ 患者さんを登録</a>
   </div>
 
+  {# ----- 勤務帯の切りかえタブ（トップ画面と同じ） ----- #}
+  <div class="shift-tabs">
+    {% for key, label in shift_tabs.items() %}
+      <a href="{{ url_for('patients', shift=key, date=target_date.isoformat()) }}"
+         class="shift-tab {% if key == shift %}is-active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+    <p class="page-sub" style="margin-bottom: 16px;">{{ shift_note }}</p>
+
   {% if cards %}
     {# ----- 絞り込みボタン（押したときの動きは static/app.js） ----- #}
-    {# selectattr("priority")：priority が入っている（＝今日の申し送りがある）カードだけを集めて数える #}
     <div class="filter-bar">
       <button type="button" class="filter-button is-selected" data-filter="all" aria-pressed="true">
         すべて（{{ cards|length }}）

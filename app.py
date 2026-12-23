@@ -6,7 +6,6 @@ import os
 from datetime import timedelta
 
 import click               # ターミナルのコマンドで「本当にいいですか？」と聞くための道具（Flask に入っている）
-
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
@@ -47,23 +46,16 @@ def seed_command():
 
 # ターミナルで「python -m flask --app app reset-demo」と打つと、
 # 今のデータを全部消して、デモ用のデータを入れ直す（発表の前に使う）
-# confirmation_option：実行する前に「本当にいいですか？」と聞く（間違えて消さないように）
 @app.cli.command("reset-demo")
 @click.confirmation_option(prompt="今のデータを全部消して、デモ用のデータを入れ直します。よろしいですか？")
 def reset_demo_command():
     reset_demo_data()
 
 
-def redirect_to_handovers(shift, target_date, anchor=None):
-    """申し送り一覧の、指定した勤務帯と日付の画面にもどる"""
-    return redirect(url_for("index", shift=shift, date=target_date.isoformat(), _anchor=anchor))
-
-
-# ===== 申し送り一覧（トップ） =====
-# URL の例：/?shift=day_to_night&date=2026-12-14
-# 何も付いていなければ、今の時刻に合わせた勤務帯と日付を出す
-@app.route("/")
-def index():
+def get_shift_and_date():
+    """URL で指定された勤務帯と日付を取り出す。
+    指定がなければ、今の時刻に合わせた勤務帯と日付にする
+    （トップ画面と患者一覧の両方で使う）"""
     context = services.get_shift_context()
 
     # 勤務帯：URL で指定があればそれ、なければ今の時刻に合わせる
@@ -74,6 +66,18 @@ def index():
     # 日付：URL で指定があればそれ、なければ今の時刻に合わせる
     target_date = services.parse_date(request.args.get("date"), context["view_date"])
 
+    return shift, target_date, context
+
+
+def redirect_to_handovers(shift, target_date, anchor=None):
+    """申し送り一覧の、指定した勤務帯と日付の画面にもどる"""
+    return redirect(url_for("index", shift=shift, date=target_date.isoformat(), _anchor=anchor))
+
+
+# ===== 申し送り一覧（トップ） =====
+@app.route("/")
+def index():
+    shift, target_date, context = get_shift_and_date()
     handovers = services.get_handovers(target_date, shift)
 
     return render_template(
@@ -81,7 +85,10 @@ def index():
         handovers=handovers,
         summary=services.summarize_handovers(handovers),
         shift=shift,
-        shift_tabs=SHIFT_TAB_LABELS,
+        # タブの名前（例：朝｜昨日の夜勤 → 今日の日勤）
+        shift_tabs=services.get_shift_tabs(target_date),
+        # タブの下の説明文（例：昨日の夜勤から、今日の日勤への申し送りを表示しています）
+        shift_note=services.get_shift_note(target_date, shift),
         request_label=REQUEST_LABELS[shift],
         target_date=target_date,
         date_text=services.format_date_jp(target_date),
@@ -93,14 +100,20 @@ def index():
 
 
 # ===== 患者一覧 =====
+# トップ画面と同じく、開いた時間に合わせた勤務帯の申し送りで表示する
 @app.route("/patients")
 def patients():
-    from datetime import date
-    cards = services.get_patient_cards()
+    shift, target_date, context = get_shift_and_date()
+    cards = services.get_patient_cards(target_date, shift)
+
     return render_template(
         "patients.html",
         cards=cards,
-        today_text=services.format_date_jp(date.today()),
+        shift=shift,
+        shift_tabs=services.get_shift_tabs(target_date),
+        shift_note=services.get_shift_note(target_date, shift),
+        target_date=target_date,
+        date_text=services.format_date_jp(target_date),
     )
 
 
@@ -144,7 +157,6 @@ def handover_new():
     if form.validate_on_submit():
         services.create_handover(form)
         flash("申し送りを保存しました")
-        # 保存した申し送りが見える画面（その勤務帯と日付）にもどる
         return redirect_to_handovers(form.shift.data, form.date.data)
 
     if request.method == "GET":
@@ -170,7 +182,6 @@ def handover_edit(handover_id):
         flash("申し送りを保存しました")
         return redirect_to_handovers(handover.shift, handover.date)
 
-    # 最初に開いたときは、今付いている項目にチェックを入れておく
     if request.method == "GET":
         form.tag_ids.data = [tag.id for tag in handover.tags]
 
@@ -181,7 +192,6 @@ def handover_edit(handover_id):
 @app.route("/handovers/<int:handover_id>/delete", methods=["POST"])
 def handover_delete(handover_id):
     handover = repo.find_handover(handover_id)
-    # 消す前に、もどり先（勤務帯と日付）を覚えておく
     shift, target_date = handover.shift, handover.date
     services.delete_handover(handover)
     flash("申し送りを削除しました")
@@ -199,7 +209,6 @@ def handover_toggle_request(handover_id):
     else:
         flash("依頼を「未対応」にもどしました")
 
-    # ボタンを押した画面の、同じカードの位置にもどる
     anchor = f"handover-{handover.id}"
     if request.form.get("back") == "patient":
         return redirect(url_for("patient_detail", patient_id=handover.patient_id, _anchor=anchor))

@@ -35,13 +35,15 @@ def find_handover(handover_id):
     return db.get_or_404(Handover, handover_id)
 
 
-def find_handovers_by_date(target_date):
-    """指定した日付の申し送りをすべて返す（勤務帯は両方。患者一覧で使う）"""
-    return Handover.query.filter_by(date=target_date).all()
+def find_handovers_by_date(target_date, shift):
+    """指定した日付と勤務帯の申し送りをすべて返す（患者一覧で使う）
+    今回の修正：勤務帯（shift）でも絞りこむようにした"""
+    return Handover.query.filter_by(date=target_date, shift=shift).all()
 
 
 def find_handovers_by_date_sorted(target_date, shift):
-    """指定した日付と勤務帯の申し送りを、重要度の高い順 → 部屋番号の順に並べて返す"""
+    """指定した日付と勤務帯の申し送りを、重要度の高い順 → 部屋番号の順に並べて返す
+    （トップ画面で使う）"""
     return (
         Handover.query.filter_by(date=target_date, shift=shift)
         .join(Patient)
